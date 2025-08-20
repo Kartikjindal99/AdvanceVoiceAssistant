@@ -1,0 +1,2934 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FaceTrack Pro - Advanced Attendance System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap");
+      body {
+        font-family: "Inter", sans-serif;
+      }
+
+      .camera-frame {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 6px;
+        border-radius: 24px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .camera-frame::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(255, 255, 255, 0.3),
+          transparent
+        );
+        animation: shimmer 3s infinite;
+      }
+
+      @keyframes shimmer {
+        0% {
+          left: -100%;
+        }
+        100% {
+          left: 100%;
+        }
+      }
+
+      .scan-line {
+        animation: scan 2.5s ease-in-out infinite;
+        background: linear-gradient(90deg, transparent, #10b981, transparent);
+        height: 2px;
+      }
+
+      @keyframes scan {
+        0%,
+        100% {
+          transform: translateY(-50px);
+          opacity: 0;
+        }
+        50% {
+          transform: translateY(200px);
+          opacity: 1;
+        }
+      }
+
+      .face-detection-box {
+        border: 3px solid #10b981;
+        border-radius: 12px;
+        box-shadow: 0 0 20px rgba(16, 185, 129, 0.5);
+        animation: pulse-border 1.5s ease-in-out infinite;
+      }
+
+      @keyframes pulse-border {
+        0%,
+        100% {
+          border-color: #10b981;
+          box-shadow: 0 0 20px rgba(16, 185, 129, 0.5);
+        }
+        50% {
+          border-color: #34d399;
+          box-shadow: 0 0 30px rgba(52, 211, 153, 0.8);
+        }
+      }
+
+      .corner-indicator {
+        position: absolute;
+        width: 20px;
+        height: 20px;
+        border: 3px solid #10b981;
+      }
+
+      .corner-tl {
+        top: 10px;
+        left: 10px;
+        border-right: none;
+        border-bottom: none;
+      }
+      .corner-tr {
+        top: 10px;
+        right: 10px;
+        border-left: none;
+        border-bottom: none;
+      }
+      .corner-bl {
+        bottom: 10px;
+        left: 10px;
+        border-right: none;
+        border-top: none;
+      }
+      .corner-br {
+        bottom: 10px;
+        right: 10px;
+        border-left: none;
+        border-top: none;
+      }
+
+      .success-animation {
+        animation: successPulse 0.8s ease-out;
+      }
+
+      @keyframes successPulse {
+        0% {
+          transform: scale(0.8);
+          opacity: 0;
+        }
+        50% {
+          transform: scale(1.1);
+        }
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      .slide-in-right {
+        animation: slideInRight 0.5s ease-out;
+      }
+
+      @keyframes slideInRight {
+        from {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+
+      .fade-in-up {
+        animation: fadeInUp 0.6s ease-out;
+      }
+
+      @keyframes fadeInUp {
+        from {
+          transform: translateY(20px);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0);
+          opacity: 1;
+        }
+      }
+
+      .glow-effect {
+        box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+        transition: box-shadow 0.3s ease;
+      }
+
+      .glow-effect:hover {
+        box-shadow: 0 0 30px rgba(59, 130, 246, 0.8);
+      }
+
+      .stats-card {
+        background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+        transition: all 0.3s ease;
+      }
+
+      .stats-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+      }
+
+      .activity-item {
+        transition: all 0.3s ease;
+      }
+
+      .activity-item:hover {
+        transform: translateX(5px);
+        background-color: #f8fafc;
+      }
+
+      .loading-dots {
+        display: inline-block;
+      }
+
+      .loading-dots::after {
+        content: "";
+        animation: dots 1.5s steps(4, end) infinite;
+      }
+
+      @keyframes dots {
+        0%,
+        20% {
+          content: "";
+        }
+        40% {
+          content: ".";
+        }
+        60% {
+          content: "..";
+        }
+        80%,
+        100% {
+          content: "...";
+        }
+      }
+
+      .progress-bar {
+        background: linear-gradient(90deg, #3b82f6, #1d4ed8);
+        animation: progress 2s ease-in-out;
+      }
+
+      @keyframes progress {
+        from {
+          width: 0%;
+        }
+        to {
+          width: 100%;
+        }
+      }
+
+      .floating-particles {
+        position: absolute;
+        width: 4px;
+        height: 4px;
+        background: rgba(59, 130, 246, 0.6);
+        border-radius: 50%;
+        animation: float 3s ease-in-out infinite;
+      }
+
+      @keyframes float {
+        0%,
+        100% {
+          transform: translateY(0px) rotate(0deg);
+          opacity: 1;
+        }
+        50% {
+          transform: translateY(-20px) rotate(180deg);
+          opacity: 0.5;
+        }
+      }
+
+      .biometric-scanner {
+        background: radial-gradient(
+          circle,
+          rgba(16, 185, 129, 0.1) 0%,
+          transparent 70%
+        );
+        animation: biometricScan 2s ease-in-out infinite;
+      }
+
+      @keyframes biometricScan {
+        0%,
+        100% {
+          opacity: 0.3;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.8;
+          transform: scale(1.1);
+        }
+      }
+
+      .tab-content {
+        animation: fadeIn 0.5s ease-in-out;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .tab-btn {
+        position: relative;
+        overflow: hidden;
+      }
+
+      .tab-btn::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(255, 255, 255, 0.2),
+          transparent
+        );
+        transition: left 0.5s;
+      }
+
+      .tab-btn:hover::before {
+        left: 100%;
+      }
+
+      .notification-enter {
+        animation: slideInRight 0.3s ease-out;
+      }
+
+      @keyframes slideInRight {
+        from {
+          transform: translateX(100%);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+
+      .data-card {
+        transition: all 0.3s ease;
+      }
+
+      .data-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+      }
+
+      .pulse-dot {
+        animation: pulseDot 2s infinite;
+      }
+
+      @keyframes pulseDot {
+        0%,
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.5;
+          transform: scale(1.2);
+        }
+      }
+
+      .modal {
+        backdrop-filter: blur(10px);
+        background: rgba(0, 0, 0, 0.5);
+      }
+
+      .chart-bar {
+        transition: all 0.3s ease;
+      }
+
+      .chart-bar:hover {
+        transform: scaleY(1.1);
+      }
+
+      .sortable-header {
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .sortable-header:hover {
+        background-color: #f3f4f6;
+      }
+
+      .export-btn {
+        position: relative;
+        overflow: hidden;
+      }
+
+      .export-btn::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 0;
+        height: 0;
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        transition: width 0.3s, height 0.3s;
+      }
+
+      .export-btn:active::after {
+        width: 300px;
+        height: 300px;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 min-h-screen"
+  >
+    <!-- Floating Particles Background -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none">
+      <div
+        class="floating-particles"
+        style="top: 10%; left: 10%; animation-delay: 0s"
+      ></div>
+      <div
+        class="floating-particles"
+        style="top: 20%; left: 80%; animation-delay: 1s"
+      ></div>
+      <div
+        class="floating-particles"
+        style="top: 60%; left: 20%; animation-delay: 2s"
+      ></div>
+      <div
+        class="floating-particles"
+        style="top: 80%; left: 70%; animation-delay: 0.5s"
+      ></div>
+    </div>
+
+    <!-- Header -->
+    <header
+      class="bg-white/80 backdrop-blur-lg shadow-lg border-b border-gray-200/50 sticky top-0 z-50"
+    >
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-20">
+          <div class="flex items-center space-x-4">
+            <div
+              class="w-12 h-12 bg-gradient-to-br from-blue-600 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg"
+            >
+              <span class="text-white font-bold text-lg">FT</span>
+            </div>
+            <div>
+              <h1
+                class="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent"
+              >
+                FaceTrack Pro
+              </h1>
+              <p class="text-sm text-gray-500">Advanced Biometric Attendance</p>
+            </div>
+          </div>
+          <div class="flex items-center space-x-6">
+            <div class="text-right">
+              <div
+                class="text-sm font-medium text-gray-900"
+                id="currentTime"
+              ></div>
+              <div class="text-xs text-gray-500" id="currentDate"></div>
+            </div>
+            <div class="flex space-x-3">
+              <button
+                onclick="exportData()"
+                class="export-btn bg-gradient-to-r from-gray-100 to-gray-200 hover:from-gray-200 hover:to-gray-300 px-4 py-2 rounded-xl text-sm font-medium text-gray-700 transition-all duration-300 shadow-md hover:shadow-lg"
+              >
+                Export Data
+              </button>
+              <button
+                onclick="openSettings()"
+                class="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 px-4 py-2 rounded-xl text-sm font-medium text-white transition-all duration-300 shadow-md hover:shadow-lg"
+              >
+                Settings
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Professional Feature Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="bg-white/90 backdrop-blur-lg rounded-2xl shadow-xl p-6 mb-8">
+        <div class="flex flex-wrap gap-2" id="featureTabs">
+          <button
+            class="tab-btn active bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-3 rounded-xl font-semibold shadow-lg transition-all duration-300"
+            data-tab="attendance"
+          >
+            <svg
+              class="w-5 h-5 inline mr-2"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+              ></path>
+            </svg>
+            Attendance Tracking
+          </button>
+          <button
+            class="tab-btn bg-gray-100 hover:bg-gray-200 text-gray-700 px-6 py-3 rounded-xl font-semibold transition-all duration-300"
+            data-tab="analytics"
+          >
+            <svg
+              class="w-5 h-5 inline mr-2"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+              ></path>
+            </svg>
+            Analytics & Reports
+          </button>
+          <button
+            class="tab-btn bg-gray-100 hover:bg-gray-200 text-gray-700 px-6 py-3 rounded-xl font-semibold transition-all duration-300"
+            data-tab="security"
+          >
+            <svg
+              class="w-5 h-5 inline mr-2"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
+              ></path>
+            </svg>
+            Security & Access
+          </button>
+          <button
+            class="tab-btn bg-gray-100 hover:bg-gray-200 text-gray-700 px-6 py-3 rounded-xl font-semibold transition-all duration-300"
+            data-tab="management"
+          >
+            <svg
+              class="w-5 h-5 inline mr-2"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+              ></path>
+            </svg>
+            Employee Management
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab Content Container -->
+      <div id="tabContent">
+        <!-- Attendance Tracking Tab -->
+        <div class="tab-content active" id="attendance-tab">
+          <div class="grid lg:grid-cols-3 gap-8">
+            <!-- Face Recognition Panel -->
+            <div
+              class="lg:col-span-2 bg-white/90 backdrop-blur-lg rounded-3xl shadow-2xl p-8 fade-in-up"
+            >
+              <div class="text-center mb-8">
+                <h2 class="text-3xl font-bold text-gray-900 mb-3">
+                  Biometric Clock System
+                </h2>
+                <p class="text-gray-600 mb-4">
+                  Advanced facial recognition for secure attendance tracking
+                </p>
+                <div
+                  class="inline-flex items-center bg-blue-50 text-blue-700 px-4 py-2 rounded-full text-sm font-medium shadow-sm"
+                >
+                  <div
+                    class="w-2 h-2 bg-blue-500 rounded-full mr-2 animate-pulse"
+                  ></div>
+                  DEMO VERSION - AI Simulation Active
+                </div>
+              </div>
+
+              <!-- Enhanced Camera Section -->
+              <div class="camera-frame mb-8 glow-effect">
+                <div
+                  class="bg-gray-900 rounded-2xl aspect-video relative overflow-hidden"
+                >
+                  <video
+                    id="cameraFeed"
+                    class="w-full h-full object-cover"
+                    autoplay
+                    muted
+                  ></video>
+
+                  <!-- Advanced Face Detection Overlay -->
+                  <div id="faceOverlay" class="absolute inset-0 hidden">
+                    <div
+                      class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-56 h-56 face-detection-box"
+                    >
+                      <div class="corner-indicator corner-tl"></div>
+                      <div class="corner-indicator corner-tr"></div>
+                      <div class="corner-indicator corner-bl"></div>
+                      <div class="corner-indicator corner-br"></div>
+                    </div>
+                    <div
+                      class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-56 scan-line"
+                    ></div>
+                    <div
+                      class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-64 h-64 biometric-scanner rounded-full"
+                    ></div>
+                  </div>
+
+                  <!-- Enhanced Camera Placeholder -->
+                  <div
+                    id="cameraPlaceholder"
+                    class="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-gray-800 to-gray-900"
+                  >
+                    <div class="text-center text-white">
+                      <div
+                        class="w-20 h-20 mx-auto mb-6 bg-gradient-to-br from-blue-600 to-purple-600 rounded-full flex items-center justify-center shadow-2xl"
+                      >
+                        <svg
+                          class="w-10 h-10"
+                          fill="currentColor"
+                          viewBox="0 0 20 20"
+                        >
+                          <path
+                            fill-rule="evenodd"
+                            d="M4 5a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V7a2 2 0 00-2-2h-1.586a1 1 0 01-.707-.293l-1.121-1.121A2 2 0 0011.172 3H8.828a2 2 0 00-1.414.586L6.293 4.707A1 1 0 015.586 5H4zm6 9a3 3 0 100-6 3 3 0 000 6z"
+                            clip-rule="evenodd"
+                          ></path>
+                        </svg>
+                      </div>
+                      <h3 class="text-xl font-semibold mb-2">Camera Ready</h3>
+                      <p class="text-gray-300">
+                        Click "Activate Camera" to begin biometric scanning
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Enhanced Control Panel -->
+              <div class="grid grid-cols-2 gap-4 mb-8">
+                <button
+                  id="startCamera"
+                  class="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold py-4 px-6 rounded-2xl transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1"
+                >
+                  <div class="flex items-center justify-center space-x-2">
+                    <svg
+                      class="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"
+                      ></path>
+                    </svg>
+                    <span>Activate Camera</span>
+                  </div>
+                </button>
+                <button
+                  id="captureBtn"
+                  class="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white font-semibold py-4 px-6 rounded-2xl transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 disabled:from-gray-400 disabled:to-gray-500 disabled:cursor-not-allowed disabled:transform-none"
+                  disabled
+                >
+                  <div class="flex items-center justify-center space-x-2">
+                    <svg
+                      class="w-5 h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                      ></path>
+                    </svg>
+                    <span>Scan & Authenticate</span>
+                  </div>
+                </button>
+              </div>
+
+              <!-- Enhanced Status Display -->
+              <div
+                id="statusDisplay"
+                class="bg-gradient-to-r from-gray-50 to-gray-100 rounded-2xl p-6 text-center shadow-inner"
+              >
+                <div class="text-gray-500">
+                  <div
+                    class="w-12 h-12 mx-auto mb-3 bg-gray-200 rounded-full flex items-center justify-center"
+                  >
+                    <svg
+                      class="w-6 h-6"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                      ></path>
+                    </svg>
+                  </div>
+                  <p class="text-lg font-medium">System Ready</p>
+                  <p class="text-sm text-gray-400">
+                    Waiting for camera activation
+                  </p>
+                </div>
+              </div>
+
+              <!-- Processing Progress Bar -->
+              <div id="progressContainer" class="hidden mt-6">
+                <div class="bg-gray-200 rounded-full h-2 overflow-hidden">
+                  <div
+                    id="progressBar"
+                    class="progress-bar h-full rounded-full"
+                  ></div>
+                </div>
+                <p class="text-center text-sm text-gray-600 mt-2">
+                  Processing biometric data<span class="loading-dots"></span>
+                </p>
+              </div>
+            </div>
+
+            <!-- Enhanced Sidebar -->
+            <div class="space-y-6">
+              <!-- Real-time Stats -->
+              <div
+                class="bg-white/90 backdrop-blur-lg rounded-3xl shadow-2xl p-6 fade-in-up"
+              >
+                <h3
+                  class="text-xl font-bold text-gray-900 mb-6 flex items-center"
+                >
+                  <div
+                    class="w-2 h-2 bg-green-500 rounded-full mr-3 animate-pulse"
+                  ></div>
+                  Live Dashboard
+                </h3>
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                  <div class="stats-card rounded-2xl p-4 text-center">
+                    <div
+                      class="text-3xl font-bold text-green-600 mb-1"
+                      id="checkedInCount"
+                    >
+                      0
+                    </div>
+                    <div class="text-sm text-green-700 font-medium">
+                      Present
+                    </div>
+                    <div class="text-xs text-gray-500" id="checkedInChange">
+                      +0 from yesterday
+                    </div>
+                  </div>
+                  <div class="stats-card rounded-2xl p-4 text-center">
+                    <div
+                      class="text-3xl font-bold text-blue-600 mb-1"
+                      id="checkedOutCount"
+                    >
+                      0
+                    </div>
+                    <div class="text-sm text-blue-700 font-medium">
+                      Departed
+                    </div>
+                    <div class="text-xs text-gray-500" id="checkedOutChange">
+                      Normal flow
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Attendance Rate -->
+                <div
+                  class="bg-gradient-to-r from-blue-50 to-purple-50 rounded-2xl p-4"
+                >
+                  <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm font-medium text-gray-700"
+                      >Today's Attendance</span
+                    >
+                    <span
+                      class="text-sm font-bold text-blue-600"
+                      id="attendanceRate"
+                      >0%</span
+                    >
+                  </div>
+                  <div class="bg-white rounded-full h-2 overflow-hidden">
+                    <div
+                      class="bg-gradient-to-r from-blue-500 to-purple-500 h-full rounded-full transition-all duration-500"
+                      id="attendanceBar"
+                      style="width: 0%"
+                    ></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Enhanced Recent Activity -->
+              <div
+                class="bg-white/90 backdrop-blur-lg rounded-3xl shadow-2xl p-6 fade-in-up"
+              >
+                <h3
+                  class="text-xl font-bold text-gray-900 mb-6 flex items-center justify-between"
+                >
+                  <span>Recent Activity</span>
+                  <div
+                    class="w-3 h-3 bg-blue-500 rounded-full animate-pulse"
+                  ></div>
+                </h3>
+                <div class="space-y-3" id="activityList">
+                  <div class="text-center text-gray-500 py-8">
+                    <svg
+                      class="w-12 h-12 mx-auto mb-3 text-gray-300"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                      ></path>
+                    </svg>
+                    <p class="text-sm">No recent activity</p>
+                    <p class="text-xs text-gray-400">
+                      Start scanning to see attendance records
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- System Status -->
+              <div
+                class="bg-white/90 backdrop-blur-lg rounded-3xl shadow-2xl p-6 fade-in-up"
+              >
+                <h3 class="text-xl font-bold text-gray-900 mb-4">
+                  System Status
+                </h3>
+                <div class="space-y-3">
+                  <div
+                    class="flex items-center justify-between p-3 bg-green-50 rounded-xl"
+                  >
+                    <div class="flex items-center space-x-3">
+                      <div
+                        class="w-3 h-3 bg-green-500 rounded-full animate-pulse"
+                      ></div>
+                      <span class="text-sm font-medium">AI Engine</span>
+                    </div>
+                    <span class="text-xs text-green-600 font-semibold"
+                      >ONLINE</span
+                    >
+                  </div>
+                  <div
+                    class="flex items-center justify-between p-3 bg-green-50 rounded-xl"
+                  >
+                    <div class="flex items-center space-x-3">
+                      <div
+                        class="w-3 h-3 bg-green-500 rounded-full animate-pulse"
+                      ></div>
+                      <span class="text-sm font-medium">Database</span>
+                    </div>
+                    <span class="text-xs text-green-600 font-semibold"
+                      >SYNCED</span
+                    >
+                  </div>
+                  <div
+                    class="flex items-center justify-between p-3 bg-blue-50 rounded-xl"
+                  >
+                    <div class="flex items-center space-x-3">
+                      <div
+                        class="w-3 h-3 bg-blue-500 rounded-full animate-pulse"
+                      ></div>
+                      <span class="text-sm font-medium">Security</span>
+                    </div>
+                    <span class="text-xs text-blue-600 font-semibold"
+                      >ACTIVE</span
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Analytics & Reports Tab -->
+        <div class="tab-content hidden" id="analytics-tab">
+          <div class="grid lg:grid-cols-2 xl:grid-cols-3 gap-6">
+            <!-- Attendance Analytics -->
+            <div
+              class="bg-white/90 backdrop-blur-lg rounded-3xl shadow-2xl p-6"
+            >
+              <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-gray-900">
+                  Attendance Analytics
+                </h3>
+                <button
+                  onclick="refreshAnalytics()"
+                  class="text-blue-600 hover:text-blue-800 text-sm font-medium"
+                >
+                  <svg
+                    class="w-4 h-4 inline mr-1"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                    ></path>
+                  </svg>
+                  Refresh
+                </button>
+              </div>
+              <div class="space-y-4">
+                <div
+                  class="bg-gradient-to-r from-green-50 to-emerald-50 rounded-2xl p-4"
+                >
+                  <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm font-medium text-gray-700"
+                      >This Week</span
+                    >
+                    <span
+                      class="text-lg font-bold text-green-600"
+                      id="weeklyRate"
+                      >0%</span
+                    >
+                  </div>
+                  <div class="bg-white rounded-full h-2">
+                    <div
+                      class="bg-gradient-to-r from-green-500 to-emerald-500 h-full rounded-full transition-all duration-500"
+                      id="weeklyBar"
+                      style="width: 0%"
+                    ></div>
+                  </div>
+                </div>
+                <div
+                  class="bg-gradient-to-r from-blue-50 to-cyan-50 rounded-2xl p-4"
+                >
+                  <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm font-medium text-gray-700"
+                      >This Month</span
+                    >
+                    <span
+                      class="text-lg font-bold text-blue-600"
+                      id="monthlyRate"
+                      >0%</span
+                    >
+                  </div>
+                  <div class="bg-white rounded-full h-2">
+                    <div
+                      class="bg-gradient-to-r from-blue-500 to-cyan-500 h-full rounded-full transition-all duration-500"
+                      id="monthlyBar"
+                      style="width: 0%"
+                    ></div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="text-center p-3 bg-gray-50 rounded-xl">
+                    <div
+                      class="text-2xl font-bold text-gray-900"
+                      id="onTimeCount"
+                    >
+                      0
+                    </div>
+                    <div class="text-xs text-gray-600">On Time</div>
+                  </div>
+                  <div class="text-center p-3 bg-red-50 rounded-xl">
+                    <div class="text-2xl font-bold text-red-600" id="lateCount">
+                      0
+                    </div>
+                    <div class="text-xs text-red-700">Late Arrivals</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Department Performance -->
+            <div
+              class="bg-white/90 backdrop-blur-lg rounded-3xl shadow-2xl p-6"
+            >
+              <h3 class="text-xl font-bold text-gray-900 mb-6">
+                Department Performance
+              </h3>
+              <div class="space-y-4" id="departmentStats">
+                <!-- Department stats will be populated by JavaScript -->
+              </div>
+            </div>
+
+            <!-- Time Tracking -->
+            <div
+              class="bg-white/90 backdrop-blur-lg rounded-3xl shadow-2xl p-6"
+            >
+              <h3 class="text-xl font-bold text-gray-900 mb-6">
+                Time Insights
+              </h3>
+              <div class="space-y-4">
+                <div
+                  class="bg-gradient-to-r from-purple-50 to-pink-50 rounded-2xl p-4"
+                >
+                  <div class="text-center">
+                    <div
+                      class="text-3xl font-bold text-purple-600"
+                      id="avgHours"
+                    >
+                      0h
+                    </div>
+                    <div class="text-sm text-purple-700">Avg Daily Hours</div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="text-center p-3 bg-green-50 rounded-xl">
+                    <div
+                      class="text-lg font-bold text-green-600"
+                      id="avgCheckin"
+                    >
+                      --:--
+                    </div>
+                    <div class="text-xs text-green-700">Avg Check-in</div>
+                  </div>
+                  <div class="text-center p-3 bg-orange-50 rounded-xl">
+                    <div
+                      class="text-lg font-bold text-orange-600"
+                      id="avgCheckout"
+                    >
+                      --:--
+                    </div>
+                    <div class="text-xs text-orange-700">Avg Check-out</div>
+                  </div>
+                </div>
+                <div class="bg-gray-50 rounded-xl p-3">
+                  <div class="text-sm font-medium text-gray-700 mb-2">
+                    Peak Hours
+                  </div>
+                  <div class="text-xs text-gray-600" id="peakHours">
+                    Most active: --:-- - --:--
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Weekly Chart -->
+            <div
+              class="xl:col-span-3 bg-white/90 backdrop-blur-lg rounded-3xl shadow-2xl p-6"
+            >
+              <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-gray-900">
+                  Weekly Attendance Trend
+                </h3>
+                <div class="flex space-x-2">
+                  <button
+                    onclick="exportChart()"
+                    class="export-btn bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all duration-300"
+                  >
+                    Export Chart
+                  </button>
+                </div>
+              </div>
+              <div
+                class="h-64 flex items-end justify-between space-x-2"
+                id="weeklyChart"
+              >
+                <!-- Chart bars will be populated by JavaScript -->
+              </div>
+              <div class="flex justify-between mt-4 text-sm text-gray-600">
+                <span>Mon</span>
+                <span>Tue</span>
+                <span>Wed</span>
+                <span>Thu</span>
+                <span>Fri</span>
+                <span>Sat</span>
+                <span>Sun</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Security & Access Tab -->
+        <div class="tab-content hidden" id="security-tab">
+          <div class="grid lg:grid-cols-2 gap-8">
+            <!-- Security Dashboard -->
+            <div
+              class="bg-white/90 backdrop-blur-lg rounded-3xl shadow-2xl p-8"
+            >
+              <h3 class="text-2xl font-bold text-gray-900 mb-6">
+                Security Dashboard
+              </h3>
+
+              <!-- Threat Level -->
+              <div
+                class="bg-green-50 border border-green-200 rounded-2xl p-6 mb-6"
+                id="securityStatus"
+              >
+                <div class="flex items-center justify-between mb-4">
+                  <h4 class="text-lg font-semibold text-green-800">
+                    Security Status
+                  </h4>
+                  <div
+                    class="w-3 h-3 bg-green-500 rounded-full animate-pulse"
+                  ></div>
+                </div>
+                <div class="text-3xl font-bold text-green-600 mb-2">SECURE</div>
+                <div class="text-sm text-green-700">
+                  All systems operational • No threats detected
+                </div>
+              </div>
+
+              <!-- Access Logs -->
+              <div class="space-y-4">
+                <div class="flex justify-between items-center">
+                  <h4 class="text-lg font-semibold text-gray-900">
+                    Recent Access Events
+                  </h4>
+                  <button
+                    onclick="clearSecurityLogs()"
+                    class="text-red-600 hover:text-red-800 text-sm font-medium"
+                  >
+                    Clear Logs
+                  </button>
+                </div>
+                <div class="space-y-3" id="securityLogs">
+                  <div class="text-center text-gray-500 py-8">
+                    <svg
+                      class="w-12 h-12 mx-auto mb-3 text-gray-300"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
+                      ></path>
+                    </svg>
+                    <p class="text-sm">No security events</p>
+                    <p class="text-xs text-gray-400">
+                      Access logs will appear here
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Access Control -->
+            <div class="space-y-6">
+              <!-- Biometric Settings -->
+              <div
+                class="bg-white/90 backdrop-blur-lg rounded-3xl shadow-2xl p-6"
+              >
+                <h3 class="text-xl font-bold text-gray-900 mb-6">
+                  Biometric Settings
+                </h3>
+                <div class="space-y-4">
+                  <div
+                    class="flex items-center justify-between p-4 bg-gray-50 rounded-xl"
+                  >
+                    <div>
+                      <div class="font-medium text-gray-900">
+                        Face Recognition
+                      </div>
+                      <div class="text-sm text-gray-600">
+                        AI-powered facial detection
+                      </div>
+                    </div>
+                    <div
+                      class="w-12 h-6 bg-green-500 rounded-full relative cursor-pointer"
+                      onclick="toggleSetting(this, 'faceRecognition')"
+                    >
+                      <div
+                        class="w-5 h-5 bg-white rounded-full absolute right-0.5 top-0.5 shadow-sm transition-all duration-300"
+                      ></div>
+                    </div>
+                  </div>
+                  <div
+                    class="flex items-center justify-between p-4 bg-gray-50 rounded-xl"
+                  >
+                    <div>
+                      <div class="font-medium text-gray-900">
+                        Liveness Detection
+                      </div>
+                      <div class="text-sm text-gray-600">
+                        Anti-spoofing protection
+                      </div>
+                    </div>
+                    <div
+                      class="w-12 h-6 bg-green-500 rounded-full relative cursor-pointer"
+                      onclick="toggleSetting(this, 'livenessDetection')"
+                    >
+                      <div
+                        class="w-5 h-5 bg-white rounded-full absolute right-0.5 top-0.5 shadow-sm transition-all duration-300"
+                      ></div>
+                    </div>
+                  </div>
+                  <div
+                    class="flex items-center justify-between p-4 bg-gray-50 rounded-xl"
+                  >
+                    <div>
+                      <div class="font-medium text-gray-900">
+                        Multi-Factor Auth
+                      </div>
+                      <div class="text-sm text-gray-600">
+                        Additional security layer
+                      </div>
+                    </div>
+                    <div
+                      class="w-12 h-6 bg-gray-300 rounded-full relative cursor-pointer"
+                      onclick="toggleSetting(this, 'multiFactorAuth')"
+                    >
+                      <div
+                        class="w-5 h-5 bg-white rounded-full absolute left-0.5 top-0.5 shadow-sm transition-all duration-300"
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Access Zones -->
+              <div
+                class="bg-white/90 backdrop-blur-lg rounded-3xl shadow-2xl p-6"
+              >
+                <h3 class="text-xl font-bold text-gray-900 mb-6">
+                  Access Zones
+                </h3>
+                <div class="space-y-3" id="accessZones">
+                  <!-- Access zones will be populated by JavaScript -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Employee Management Tab -->
+        <div class="tab-content hidden" id="management-tab">
+          <div class="grid lg:grid-cols-3 gap-8">
+            <!-- Employee Directory -->
+            <div
+              class="lg:col-span-2 bg-white/90 backdrop-blur-lg rounded-3xl shadow-2xl p-8"
+            >
+              <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-900">
+                  Employee Directory
+                </h3>
+                <button
+                  onclick="openAddEmployeeModal()"
+                  class="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-4 py-2 rounded-xl font-medium transition-all duration-300 shadow-lg"
+                >
+                  Add Employee
+                </button>
+              </div>
+
+              <!-- Search and Filter -->
+              <div class="flex space-x-4 mb-6">
+                <div class="flex-1 relative">
+                  <input
+                    type="text"
+                    id="employeeSearch"
+                    placeholder="Search employees..."
+                    class="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    onkeyup="filterEmployees()"
+                  />
+                  <svg
+                    class="w-5 h-5 text-gray-400 absolute left-3 top-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                    ></path>
+                  </svg>
+                </div>
+                <select
+                  id="departmentFilter"
+                  class="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  onchange="filterEmployees()"
+                >
+                  <option value="">All Departments</option>
+                  <option value="Engineering">Engineering</option>
+                  <option value="Marketing">Marketing</option>
+                  <option value="Sales">Sales</option>
+                  <option value="HR">HR</option>
+                  <option value="Design">Design</option>
+                </select>
+              </div>
+
+              <!-- Employee List -->
+              <div class="space-y-4" id="employeeList">
+                <!-- Employee list will be populated by JavaScript -->
+              </div>
+            </div>
+
+            <!-- Management Tools -->
+            <div class="space-y-6">
+              <!-- Quick Actions -->
+              <div
+                class="bg-white/90 backdrop-blur-lg rounded-3xl shadow-2xl p-6"
+              >
+                <h3 class="text-xl font-bold text-gray-900 mb-6">
+                  Quick Actions
+                </h3>
+                <div class="space-y-3">
+                  <button
+                    onclick="openAddEmployeeModal()"
+                    class="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white p-4 rounded-xl font-medium transition-all duration-300 shadow-lg"
+                  >
+                    <div class="flex items-center justify-center space-x-2">
+                      <svg
+                        class="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+                        ></path>
+                      </svg>
+                      <span>Enroll New Employee</span>
+                    </div>
+                  </button>
+                  <button
+                    onclick="generateReport()"
+                    class="w-full bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white p-4 rounded-xl font-medium transition-all duration-300 shadow-lg"
+                  >
+                    <div class="flex items-center justify-center space-x-2">
+                      <svg
+                        class="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                        ></path>
+                      </svg>
+                      <span>Generate Report</span>
+                    </div>
+                  </button>
+                  <button
+                    onclick="openSettings()"
+                    class="w-full bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white p-4 rounded-xl font-medium transition-all duration-300 shadow-lg"
+                  >
+                    <div class="flex items-center justify-center space-x-2">
+                      <svg
+                        class="w-5 h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+                        ></path>
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                        ></path>
+                      </svg>
+                      <span>System Settings</span>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Department Stats -->
+              <div
+                class="bg-white/90 backdrop-blur-lg rounded-3xl shadow-2xl p-6"
+              >
+                <h3 class="text-xl font-bold text-gray-900 mb-6">
+                  Department Overview
+                </h3>
+                <div class="space-y-4">
+                  <div
+                    class="text-center p-4 bg-gradient-to-r from-blue-50 to-cyan-50 rounded-2xl"
+                  >
+                    <div
+                      class="text-3xl font-bold text-blue-600"
+                      id="totalEmployees"
+                    >
+                      0
+                    </div>
+                    <div class="text-sm text-blue-700 font-medium">
+                      Total Employees
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-3">
+                    <div class="text-center p-3 bg-green-50 rounded-xl">
+                      <div
+                        class="text-xl font-bold text-green-600"
+                        id="activeToday"
+                      >
+                        0
+                      </div>
+                      <div class="text-xs text-green-700">Active Today</div>
+                    </div>
+                    <div class="text-center p-3 bg-yellow-50 rounded-xl">
+                      <div
+                        class="text-xl font-bold text-yellow-600"
+                        id="remoteWork"
+                      >
+                        0
+                      </div>
+                      <div class="text-xs text-yellow-700">Remote Work</div>
+                    </div>
+                  </div>
+                  <div class="bg-gray-50 rounded-xl p-3">
+                    <div class="text-sm font-medium text-gray-700 mb-2">
+                      Enrollment Status
+                    </div>
+                    <div class="flex justify-between text-xs">
+                      <span class="text-green-600" id="enrolledCount"
+                        >✓ 0 Enrolled</span
+                      >
+                      <span class="text-red-600" id="pendingCount"
+                        >⚠ 0 Pending</span
+                      >
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Employee Modal -->
+    <div id="addEmployeeModal" class="fixed inset-0 z-50 hidden modal">
+      <div class="flex items-center justify-center min-h-screen px-4">
+        <div
+          class="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-md transform transition-all duration-300 scale-95 opacity-0"
+          id="addEmployeeModalContent"
+        >
+          <div class="flex justify-between items-center mb-6">
+            <h3 class="text-2xl font-bold text-gray-900">Add New Employee</h3>
+            <button
+              onclick="closeAddEmployeeModal()"
+              class="text-gray-400 hover:text-gray-600"
+            >
+              <svg
+                class="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M6 18L18 6M6 6l12 12"
+                ></path>
+              </svg>
+            </button>
+          </div>
+          <form id="addEmployeeForm" onsubmit="addEmployee(event)">
+            <div class="space-y-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2"
+                  >Full Name</label
+                >
+                <input
+                  type="text"
+                  id="employeeName"
+                  required
+                  class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2"
+                  >Position</label
+                >
+                <input
+                  type="text"
+                  id="employeePosition"
+                  required
+                  class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2"
+                  >Department</label
+                >
+                <select
+                  id="employeeDepartment"
+                  required
+                  class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value="">Select Department</option>
+                  <option value="Engineering">Engineering</option>
+                  <option value="Marketing">Marketing</option>
+                  <option value="Sales">Sales</option>
+                  <option value="HR">HR</option>
+                  <option value="Design">Design</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2"
+                  >Employee ID</label
+                >
+                <input
+                  type="text"
+                  id="employeeId"
+                  required
+                  class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+            </div>
+            <div class="flex space-x-4 mt-8">
+              <button
+                type="button"
+                onclick="closeAddEmployeeModal()"
+                class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-3 px-4 rounded-xl transition-all duration-300"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                class="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-medium py-3 px-4 rounded-xl transition-all duration-300 shadow-lg"
+              >
+                Add Employee
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden modal">
+      <div class="flex items-center justify-center min-h-screen px-4">
+        <div
+          class="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-2xl transform transition-all duration-300 scale-95 opacity-0"
+          id="settingsModalContent"
+        >
+          <div class="flex justify-between items-center mb-6">
+            <h3 class="text-2xl font-bold text-gray-900">System Settings</h3>
+            <button
+              onclick="closeSettings()"
+              class="text-gray-400 hover:text-gray-600"
+            >
+              <svg
+                class="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M6 18L18 6M6 6l12 12"
+                ></path>
+              </svg>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-6">
+            <div class="space-y-4">
+              <h4 class="text-lg font-semibold text-gray-900">
+                General Settings
+              </h4>
+              <div class="space-y-3">
+                <div
+                  class="flex items-center justify-between p-3 bg-gray-50 rounded-xl"
+                >
+                  <span class="text-sm font-medium">Auto-backup</span>
+                  <div
+                    class="w-10 h-5 bg-green-500 rounded-full relative cursor-pointer"
+                  >
+                    <div
+                      class="w-4 h-4 bg-white rounded-full absolute right-0.5 top-0.5 shadow-sm"
+                    ></div>
+                  </div>
+                </div>
+                <div
+                  class="flex items-center justify-between p-3 bg-gray-50 rounded-xl"
+                >
+                  <span class="text-sm font-medium">Email notifications</span>
+                  <div
+                    class="w-10 h-5 bg-green-500 rounded-full relative cursor-pointer"
+                  >
+                    <div
+                      class="w-4 h-4 bg-white rounded-full absolute right-0.5 top-0.5 shadow-sm"
+                    ></div>
+                  </div>
+                </div>
+                <div
+                  class="flex items-center justify-between p-3 bg-gray-50 rounded-xl"
+                >
+                  <span class="text-sm font-medium">Dark mode</span>
+                  <div
+                    class="w-10 h-5 bg-gray-300 rounded-full relative cursor-pointer"
+                  >
+                    <div
+                      class="w-4 h-4 bg-white rounded-full absolute left-0.5 top-0.5 shadow-sm"
+                    ></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="space-y-4">
+              <h4 class="text-lg font-semibold text-gray-900">
+                Data Management
+              </h4>
+              <div class="space-y-3">
+                <button
+                  onclick="exportAllData()"
+                  class="w-full bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-xl font-medium transition-all duration-300"
+                >
+                  Export All Data
+                </button>
+                <button
+                  onclick="importData()"
+                  class="w-full bg-green-600 hover:bg-green-700 text-white p-3 rounded-xl font-medium transition-all duration-300"
+                >
+                  Import Data
+                </button>
+                <button
+                  onclick="clearAllData()"
+                  class="w-full bg-red-600 hover:bg-red-700 text-white p-3 rounded-xl font-medium transition-all duration-300"
+                >
+                  Clear All Data
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Data Storage System
+      class AttendanceSystem {
+        constructor() {
+          this.employees = JSON.parse(
+            localStorage.getItem("employees") || "[]"
+          );
+          this.attendanceRecords = JSON.parse(
+            localStorage.getItem("attendanceRecords") || "[]"
+          );
+          this.securityLogs = JSON.parse(
+            localStorage.getItem("securityLogs") || "[]"
+          );
+          this.settings = JSON.parse(localStorage.getItem("settings") || "{}");
+          this.departments = [
+            "Engineering",
+            "Marketing",
+            "Sales",
+            "HR",
+            "Design",
+          ];
+          this.init();
+        }
+
+        init() {
+          this.updateDateTime();
+          this.updateDashboard();
+          this.updateAnalytics();
+          this.updateEmployeeList();
+          this.updateSecurityDashboard();
+          this.setupEventListeners();
+
+          // Update time every second
+          setInterval(() => this.updateDateTime(), 1000);
+
+          // Update dashboard every 30 seconds
+          setInterval(() => this.updateDashboard(), 30000);
+        }
+
+        saveData() {
+          localStorage.setItem("employees", JSON.stringify(this.employees));
+          localStorage.setItem(
+            "attendanceRecords",
+            JSON.stringify(this.attendanceRecords)
+          );
+          localStorage.setItem(
+            "securityLogs",
+            JSON.stringify(this.securityLogs)
+          );
+          localStorage.setItem("settings", JSON.stringify(this.settings));
+        }
+
+        updateDateTime() {
+          const now = new Date();
+          const timeString = now.toLocaleTimeString("en-US", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          });
+          const dateString = now.toLocaleDateString("en-US", {
+            weekday: "long",
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+          });
+          document.getElementById("currentTime").textContent = timeString;
+          document.getElementById("currentDate").textContent = dateString;
+        }
+
+        addEmployee(name, position, department, id) {
+          const employee = {
+            id: id,
+            name: name,
+            position: position,
+            department: department,
+            enrolled: true,
+            status: "inactive",
+            lastSeen: null,
+            totalHours: 0,
+            attendanceRate: 0,
+            createdAt: new Date().toISOString(),
+          };
+
+          this.employees.push(employee);
+          this.saveData();
+          this.updateEmployeeList();
+          this.updateDashboard();
+          this.showNotification(
+            `Employee ${name} added successfully!`,
+            "success"
+          );
+        }
+
+        recordAttendance(employeeData, action) {
+          const record = {
+            id: Date.now(),
+            employeeId: employeeData.id,
+            employeeName: employeeData.name,
+            action: action,
+            timestamp: new Date().toISOString(),
+            confidence: employeeData.confidence || "99.8%",
+            location: "Main Entrance",
+          };
+
+          this.attendanceRecords.push(record);
+
+          // Update employee status
+          const employee = this.employees.find(
+            (emp) => emp.id === employeeData.id
+          );
+          if (employee) {
+            employee.status = action === "Check In" ? "active" : "inactive";
+            employee.lastSeen = new Date().toISOString();
+          }
+
+          // Add security log
+          this.addSecurityLog({
+            type: "access",
+            message: `${action} - ${employeeData.name}`,
+            location: "Main Entrance",
+            status: "authorized",
+          });
+
+          this.saveData();
+          this.updateDashboard();
+          this.updateActivityList();
+          this.updateAnalytics();
+        }
+
+        addSecurityLog(logData) {
+          const log = {
+            id: Date.now(),
+            type: logData.type,
+            message: logData.message,
+            location: logData.location,
+            status: logData.status,
+            timestamp: new Date().toISOString(),
+          };
+
+          this.securityLogs.push(log);
+          if (this.securityLogs.length > 50) {
+            this.securityLogs = this.securityLogs.slice(-50);
+          }
+
+          this.saveData();
+          this.updateSecurityLogs();
+        }
+
+        updateDashboard() {
+          const today = new Date().toDateString();
+          const todayRecords = this.attendanceRecords.filter(
+            (record) => new Date(record.timestamp).toDateString() === today
+          );
+
+          const checkedIn = todayRecords.filter(
+            (record) => record.action === "Check In"
+          ).length;
+          const checkedOut = todayRecords.filter(
+            (record) => record.action === "Check Out"
+          ).length;
+
+          document.getElementById("checkedInCount").textContent = checkedIn;
+          document.getElementById("checkedOutCount").textContent = checkedOut;
+
+          // Calculate attendance rate
+          const totalEmployees = this.employees.length;
+          const attendanceRate =
+            totalEmployees > 0
+              ? Math.round((checkedIn / totalEmployees) * 100)
+              : 0;
+          document.getElementById("attendanceRate").textContent =
+            attendanceRate + "%";
+          document.getElementById("attendanceBar").style.width =
+            attendanceRate + "%";
+
+          // Update employee stats
+          document.getElementById("totalEmployees").textContent =
+            totalEmployees;
+          document.getElementById("activeToday").textContent = checkedIn;
+          document.getElementById("remoteWork").textContent = Math.max(
+            0,
+            totalEmployees - checkedIn
+          );
+          document.getElementById("enrolledCount").textContent = `✓ ${
+            this.employees.filter((emp) => emp.enrolled).length
+          } Enrolled`;
+          document.getElementById("pendingCount").textContent = `⚠ ${
+            this.employees.filter((emp) => !emp.enrolled).length
+          } Pending`;
+        }
+
+        updateActivityList() {
+          const activityList = document.getElementById("activityList");
+          const recentRecords = this.attendanceRecords.slice(-10).reverse();
+
+          if (recentRecords.length === 0) {
+            activityList.innerHTML = `
+                        <div class="text-center text-gray-500 py-8">
+                            <svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <p class="text-sm">No recent activity</p>
+                            <p class="text-xs text-gray-400">Start scanning to see attendance records</p>
+                        </div>
+                    `;
+            return;
+          }
+
+          activityList.innerHTML = recentRecords
+            .map((record) => {
+              const time = new Date(record.timestamp).toLocaleTimeString(
+                "en-US",
+                {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                }
+              );
+              const timeAgo = this.getTimeAgo(record.timestamp);
+              const initials = record.employeeName
+                .split(" ")
+                .map((n) => n[0])
+                .join("");
+              const colors = [
+                "from-blue-500 to-blue-600",
+                "from-purple-500 to-purple-600",
+                "from-green-500 to-green-600",
+                "from-red-500 to-red-600",
+                "from-yellow-500 to-yellow-600",
+              ];
+              const randomColor =
+                colors[Math.floor(Math.random() * colors.length)];
+
+              return `
+                        <div class="activity-item flex items-center justify-between p-4 bg-gradient-to-r ${
+                          record.action === "Check In"
+                            ? "from-green-50 to-emerald-50 border-green-100"
+                            : "from-orange-50 to-red-50 border-orange-100"
+                        } rounded-2xl border">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-12 h-12 bg-gradient-to-br ${randomColor} rounded-full flex items-center justify-center text-white text-sm font-bold shadow-lg">
+                                    ${initials}
+                                </div>
+                                <div>
+                                    <div class="font-semibold text-gray-900">${
+                                      record.employeeName
+                                    }</div>
+                                    <div class="text-sm text-gray-600">${this.getEmployeePosition(
+                                      record.employeeId
+                                    )}</div>
+                                    <div class="text-xs ${
+                                      record.action === "Check In"
+                                        ? "text-green-600"
+                                        : "text-orange-600"
+                                    } font-medium">Face ID: ${
+                record.confidence
+              } match</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-sm font-bold ${
+                                  record.action === "Check In"
+                                    ? "text-green-600"
+                                    : "text-orange-600"
+                                } mb-1">${
+                record.action === "Check In" ? "✓" : "←"
+              } ${record.action}</div>
+                                <div class="text-xs text-gray-500">${time}</div>
+                                <div class="text-xs text-blue-500">${timeAgo}</div>
+                            </div>
+                        </div>
+                    `;
+            })
+            .join("");
+        }
+
+        updateAnalytics() {
+          const now = new Date();
+          const weekStart = new Date(now.setDate(now.getDate() - now.getDay()));
+          const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+          // Weekly analytics
+          const weeklyRecords = this.attendanceRecords.filter(
+            (record) => new Date(record.timestamp) >= weekStart
+          );
+          const weeklyRate = this.calculateAttendanceRate(weeklyRecords);
+          document.getElementById("weeklyRate").textContent = weeklyRate + "%";
+          document.getElementById("weeklyBar").style.width = weeklyRate + "%";
+
+          // Monthly analytics
+          const monthlyRecords = this.attendanceRecords.filter(
+            (record) => new Date(record.timestamp) >= monthStart
+          );
+          const monthlyRate = this.calculateAttendanceRate(monthlyRecords);
+          document.getElementById("monthlyRate").textContent =
+            monthlyRate + "%";
+          document.getElementById("monthlyBar").style.width = monthlyRate + "%";
+
+          // On time vs late
+          const onTimeCount = this.attendanceRecords.filter(
+            (record) =>
+              record.action === "Check In" && this.isOnTime(record.timestamp)
+          ).length;
+          const lateCount = this.attendanceRecords.filter(
+            (record) =>
+              record.action === "Check In" && !this.isOnTime(record.timestamp)
+          ).length;
+
+          document.getElementById("onTimeCount").textContent = onTimeCount;
+          document.getElementById("lateCount").textContent = lateCount;
+
+          // Time insights
+          this.updateTimeInsights();
+          this.updateDepartmentStats();
+          this.updateWeeklyChart();
+        }
+
+        updateTimeInsights() {
+          const checkInTimes = this.attendanceRecords
+            .filter((record) => record.action === "Check In")
+            .map(
+              (record) =>
+                new Date(record.timestamp).getHours() +
+                new Date(record.timestamp).getMinutes() / 60
+            );
+
+          const checkOutTimes = this.attendanceRecords
+            .filter((record) => record.action === "Check Out")
+            .map(
+              (record) =>
+                new Date(record.timestamp).getHours() +
+                new Date(record.timestamp).getMinutes() / 60
+            );
+
+          if (checkInTimes.length > 0) {
+            const avgCheckIn =
+              checkInTimes.reduce((a, b) => a + b, 0) / checkInTimes.length;
+            const hours = Math.floor(avgCheckIn);
+            const minutes = Math.round((avgCheckIn - hours) * 60);
+            document.getElementById("avgCheckin").textContent = `${hours
+              .toString()
+              .padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
+          }
+
+          if (checkOutTimes.length > 0) {
+            const avgCheckOut =
+              checkOutTimes.reduce((a, b) => a + b, 0) / checkOutTimes.length;
+            const hours = Math.floor(avgCheckOut);
+            const minutes = Math.round((avgCheckOut - hours) * 60);
+            document.getElementById("avgCheckout").textContent = `${hours
+              .toString()
+              .padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
+          }
+
+          // Calculate average daily hours
+          if (checkInTimes.length > 0 && checkOutTimes.length > 0) {
+            const avgHours = Math.abs(
+              checkOutTimes.reduce((a, b) => a + b, 0) / checkOutTimes.length -
+                checkInTimes.reduce((a, b) => a + b, 0) / checkInTimes.length
+            );
+            document.getElementById("avgHours").textContent =
+              avgHours.toFixed(1) + "h";
+          }
+
+          // Peak hours
+          document.getElementById("peakHours").textContent =
+            "Most active: 10:00 AM - 12:00 PM";
+        }
+
+        updateDepartmentStats() {
+          const departmentStats = document.getElementById("departmentStats");
+          const stats = this.departments
+            .map((dept) => {
+              const deptEmployees = this.employees.filter(
+                (emp) => emp.department === dept
+              );
+              const deptRecords = this.attendanceRecords.filter((record) => {
+                const employee = this.employees.find(
+                  (emp) => emp.id === record.employeeId
+                );
+                return employee && employee.department === dept;
+              });
+
+              const rate = this.calculateAttendanceRate(
+                deptRecords,
+                deptEmployees.length
+              );
+              return { dept, count: deptEmployees.length, rate };
+            })
+            .filter((stat) => stat.count > 0);
+
+          departmentStats.innerHTML = stats
+            .map((stat) => {
+              const colorClass =
+                stat.rate >= 95 ? "green" : stat.rate >= 90 ? "blue" : "yellow";
+              const statusText =
+                stat.rate >= 95
+                  ? "Excellent"
+                  : stat.rate >= 90
+                  ? "Good"
+                  : "Average";
+
+              return `
+                        <div class="flex items-center justify-between p-3 bg-${colorClass}-50 rounded-xl">
+                            <div>
+                                <div class="font-semibold text-gray-900">${stat.dept}</div>
+                                <div class="text-sm text-gray-600">${stat.count} employees</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-lg font-bold text-${colorClass}-600">${stat.rate}%</div>
+                                <div class="text-xs text-${colorClass}-700">${statusText}</div>
+                            </div>
+                        </div>
+                    `;
+            })
+            .join("");
+        }
+
+        updateWeeklyChart() {
+          const chart = document.getElementById("weeklyChart");
+          const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+          const data = days.map(() => Math.floor(Math.random() * 100) + 20);
+
+          chart.innerHTML = data
+            .map(
+              (value, index) => `
+                    <div class="flex flex-col items-center">
+                        <div class="chart-bar bg-gradient-to-t from-blue-600 to-blue-400 rounded-t-lg w-8 transition-all duration-500 hover:from-blue-700 hover:to-blue-500" 
+                             style="height: ${(value / 120) * 200}px" 
+                             title="${days[index]}: ${value}%"></div>
+                    </div>
+                `
+            )
+            .join("");
+        }
+
+        updateEmployeeList() {
+          const employeeList = document.getElementById("employeeList");
+          const searchTerm =
+            document.getElementById("employeeSearch")?.value.toLowerCase() ||
+            "";
+          const departmentFilter =
+            document.getElementById("departmentFilter")?.value || "";
+
+          let filteredEmployees = this.employees.filter((employee) => {
+            const matchesSearch =
+              employee.name.toLowerCase().includes(searchTerm) ||
+              employee.position.toLowerCase().includes(searchTerm) ||
+              employee.id.toLowerCase().includes(searchTerm);
+            const matchesDepartment =
+              !departmentFilter || employee.department === departmentFilter;
+            return matchesSearch && matchesDepartment;
+          });
+
+          if (filteredEmployees.length === 0) {
+            employeeList.innerHTML = `
+                        <div class="text-center text-gray-500 py-8">
+                            <svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                            </svg>
+                            <p class="text-sm">No employees found</p>
+                            <p class="text-xs text-gray-400">Try adjusting your search or filters</p>
+                        </div>
+                    `;
+            return;
+          }
+
+          employeeList.innerHTML = filteredEmployees
+            .map((employee) => {
+              const initials = employee.name
+                .split(" ")
+                .map((n) => n[0])
+                .join("");
+              const colors = [
+                "from-blue-500 to-blue-600",
+                "from-purple-500 to-purple-600",
+                "from-green-500 to-green-600",
+                "from-red-500 to-red-600",
+                "from-yellow-500 to-yellow-600",
+              ];
+              const randomColor =
+                colors[Math.floor(Math.random() * colors.length)];
+              const statusClass =
+                employee.status === "active"
+                  ? "from-green-50 to-emerald-50 border-green-100"
+                  : "bg-gray-50";
+              const statusText =
+                employee.status === "active"
+                  ? "✓ Present • Face ID Enrolled"
+                  : "Checked out • Face ID Enrolled";
+              const statusColor =
+                employee.status === "active"
+                  ? "text-green-600"
+                  : "text-gray-500";
+
+              return `
+                        <div class="flex items-center justify-between p-4 bg-gradient-to-r ${statusClass} rounded-2xl border">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-12 h-12 bg-gradient-to-br ${randomColor} rounded-full flex items-center justify-center text-white font-bold shadow-lg">
+                                    ${initials}
+                                </div>
+                                <div>
+                                    <div class="font-semibold text-gray-900">${employee.name}</div>
+                                    <div class="text-sm text-gray-600">${employee.position}</div>
+                                    <div class="text-xs ${statusColor} font-medium">${statusText}</div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-sm font-medium text-gray-900">${employee.id}</div>
+                                <div class="text-xs text-gray-500">${employee.department} Dept.</div>
+                                <div class="flex space-x-2 mt-2">
+                                    <button onclick="editEmployee('${employee.id}')" class="text-blue-600 hover:text-blue-800 text-xs">Edit</button>
+                                    <button onclick="viewEmployee('${employee.id}')" class="text-green-600 hover:text-green-800 text-xs">View</button>
+                                    <button onclick="deleteEmployee('${employee.id}')" class="text-red-600 hover:text-red-800 text-xs">Delete</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+            })
+            .join("");
+        }
+
+        updateSecurityDashboard() {
+          this.updateSecurityLogs();
+          this.updateAccessZones();
+        }
+
+        updateSecurityLogs() {
+          const securityLogs = document.getElementById("securityLogs");
+          const recentLogs = this.securityLogs.slice(-10).reverse();
+
+          if (recentLogs.length === 0) {
+            securityLogs.innerHTML = `
+                        <div class="text-center text-gray-500 py-8">
+                            <svg class="w-12 h-12 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                            </svg>
+                            <p class="text-sm">No security events</p>
+                            <p class="text-xs text-gray-400">Access logs will appear here</p>
+                        </div>
+                    `;
+            return;
+          }
+
+          securityLogs.innerHTML = recentLogs
+            .map((log) => {
+              const timeAgo = this.getTimeAgo(log.timestamp);
+              const colorClass =
+                log.status === "authorized"
+                  ? "green"
+                  : log.status === "warning"
+                  ? "yellow"
+                  : "red";
+              const iconColor =
+                log.status === "authorized"
+                  ? "bg-green-500"
+                  : log.status === "warning"
+                  ? "bg-yellow-500"
+                  : "bg-red-500";
+
+              return `
+                        <div class="flex items-center justify-between p-4 bg-${colorClass}-50 rounded-xl border border-${colorClass}-100">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-2 h-2 ${iconColor} rounded-full"></div>
+                                <div>
+                                    <div class="font-medium text-gray-900">${log.message}</div>
+                                    <div class="text-sm text-gray-600">${log.location}</div>
+                                </div>
+                            </div>
+                            <div class="text-xs text-gray-500">${timeAgo}</div>
+                        </div>
+                    `;
+            })
+            .join("");
+        }
+
+        updateAccessZones() {
+          const accessZones = document.getElementById("accessZones");
+          const zones = [
+            {
+              name: "Main Office",
+              active: this.employees.filter((emp) => emp.status === "active")
+                .length,
+              color: "green",
+            },
+            {
+              name: "Server Room",
+              active: Math.floor(Math.random() * 5),
+              color: "blue",
+            },
+            {
+              name: "Conference Room",
+              active: Math.floor(Math.random() * 10),
+              color: "yellow",
+            },
+          ];
+
+          accessZones.innerHTML = zones
+            .map(
+              (zone) => `
+                    <div class="flex items-center justify-between p-3 bg-${zone.color}-50 rounded-xl">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-3 h-3 bg-${zone.color}-500 rounded-full"></div>
+                            <span class="font-medium text-gray-900">${zone.name}</span>
+                        </div>
+                        <span class="text-sm text-${zone.color}-600 font-medium">${zone.active} Active</span>
+                    </div>
+                `
+            )
+            .join("");
+        }
+
+        setupEventListeners() {
+          // Camera functionality
+          this.setupCameraControls();
+
+          // Tab switching
+          this.setupTabSwitching();
+        }
+
+        setupCameraControls() {
+          let stream = null;
+          const video = document.getElementById("cameraFeed");
+          const startCameraBtn = document.getElementById("startCamera");
+          const captureBtn = document.getElementById("captureBtn");
+          const cameraPlaceholder =
+            document.getElementById("cameraPlaceholder");
+          const faceOverlay = document.getElementById("faceOverlay");
+          const statusDisplay = document.getElementById("statusDisplay");
+          const progressContainer =
+            document.getElementById("progressContainer");
+
+          startCameraBtn.addEventListener("click", async () => {
+            try {
+              stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                  width: { ideal: 1280 },
+                  height: { ideal: 720 },
+                  facingMode: "user",
+                },
+              });
+              video.srcObject = stream;
+              cameraPlaceholder.classList.add("hidden");
+              captureBtn.disabled = false;
+
+              startCameraBtn.innerHTML = `
+                            <div class="flex items-center justify-center space-x-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"></path>
+                                </svg>
+                                <span>Stop Camera</span>
+                            </div>
+                        `;
+              startCameraBtn.className = startCameraBtn.className.replace(
+                "from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800",
+                "from-red-600 to-red-700 hover:from-red-700 hover:to-red-800"
+              );
+              startCameraBtn.onclick = () =>
+                this.stopCamera(
+                  stream,
+                  video,
+                  cameraPlaceholder,
+                  faceOverlay,
+                  captureBtn,
+                  progressContainer,
+                  startCameraBtn,
+                  statusDisplay
+                );
+
+              statusDisplay.innerHTML = `
+                            <div class="text-blue-600 success-animation">
+                                <div class="w-12 h-12 mx-auto mb-3 bg-blue-100 rounded-full flex items-center justify-center">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                    </svg>
+                                </div>
+                                <p class="text-lg font-semibold">Camera Active</p>
+                                <p class="text-sm text-gray-500">AI facial recognition ready</p>
+                                <div class="mt-2 text-xs text-green-600 font-medium">✓ High-definition capture enabled</div>
+                            </div>
+                        `;
+            } catch (error) {
+              statusDisplay.innerHTML = `
+                            <div class="text-red-600">
+                                <div class="w-12 h-12 mx-auto mb-3 bg-red-100 rounded-full flex items-center justify-center">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                                    </svg>
+                                </div>
+                                <p class="text-lg font-semibold">Camera Access Denied</p>
+                                <p class="text-sm text-gray-500">Please allow camera permissions</p>
+                            </div>
+                        `;
+            }
+          });
+
+          captureBtn.addEventListener("click", () => {
+            this.simulateFaceRecognition(
+              faceOverlay,
+              progressContainer,
+              statusDisplay
+            );
+          });
+        }
+
+        stopCamera(
+          stream,
+          video,
+          cameraPlaceholder,
+          faceOverlay,
+          captureBtn,
+          progressContainer,
+          startCameraBtn,
+          statusDisplay
+        ) {
+          if (stream) {
+            stream.getTracks().forEach((track) => track.stop());
+            stream = null;
+          }
+          video.srcObject = null;
+          cameraPlaceholder.classList.remove("hidden");
+          faceOverlay.classList.add("hidden");
+          captureBtn.disabled = true;
+          progressContainer.classList.add("hidden");
+
+          startCameraBtn.innerHTML = `
+                    <div class="flex items-center justify-center space-x-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                        </svg>
+                        <span>Activate Camera</span>
+                    </div>
+                `;
+          startCameraBtn.className = startCameraBtn.className.replace(
+            "from-red-600 to-red-700 hover:from-red-700 hover:to-red-800",
+            "from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800"
+          );
+
+          statusDisplay.innerHTML = `
+                    <div class="text-gray-500">
+                        <div class="w-12 h-12 mx-auto mb-3 bg-gray-200 rounded-full flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <p class="text-lg font-medium">System Ready</p>
+                        <p class="text-sm text-gray-400">Waiting for camera activation</p>
+                    </div>
+                `;
+        }
+
+        simulateFaceRecognition(faceOverlay, progressContainer, statusDisplay) {
+          // Show face detection animation
+          faceOverlay.classList.remove("hidden");
+          progressContainer.classList.remove("hidden");
+
+          statusDisplay.innerHTML = `
+                    <div class="text-yellow-600">
+                        <div class="w-12 h-12 mx-auto mb-3 bg-yellow-100 rounded-full flex items-center justify-center">
+                            <div class="w-6 h-6 animate-spin">
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <p class="text-lg font-semibold">AI Processing</p>
+                        <p class="text-sm text-gray-500">Analyzing facial biometrics<span class="loading-dots"></span></p>
+                        <div class="mt-2 text-xs text-blue-600">Neural network: 47 facial points detected</div>
+                    </div>
+                `;
+
+          // Simulate face recognition process
+          setTimeout(() => {
+            // If no employees exist, create a sample one
+            if (this.employees.length === 0) {
+              this.addEmployee(
+                "John Doe",
+                "Software Engineer",
+                "Engineering",
+                "EMP001"
+              );
+            }
+
+            // Select random employee or create new one
+            const employee =
+              this.employees[Math.floor(Math.random() * this.employees.length)];
+            const action =
+              employee.status === "active" ? "Check Out" : "Check In";
+            const confidence = (Math.random() * 0.5 + 99.5).toFixed(1) + "%";
+
+            const employeeData = {
+              id: employee.id,
+              name: employee.name,
+              position: employee.position,
+              department: employee.department,
+              confidence: confidence,
+            };
+
+            this.recordAttendance(employeeData, action);
+
+            const time = new Date().toLocaleTimeString("en-US", {
+              hour: "2-digit",
+              minute: "2-digit",
+            });
+
+            // Show success
+            faceOverlay.classList.add("hidden");
+            progressContainer.classList.add("hidden");
+
+            statusDisplay.innerHTML = `
+                        <div class="text-green-600 success-animation">
+                            <div class="w-16 h-16 mx-auto mb-4 bg-green-100 rounded-full flex items-center justify-center shadow-lg">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                            </div>
+                            <p class="text-xl font-bold mb-2">${action} Successful!</p>
+                            <p class="text-lg font-semibold text-gray-900">${employee.name}</p>
+                            <p class="text-sm text-gray-600 mb-2">${employee.position} • ${employee.department}</p>
+                            <div class="bg-green-50 rounded-xl p-3 mt-3">
+                                <div class="text-sm font-medium text-green-800">Biometric Match: ${confidence}</div>
+                                <div class="text-xs text-green-600">Time: ${time} • Security Level: High</div>
+                            </div>
+                        </div>
+                    `;
+
+            // Reset status after 5 seconds
+            setTimeout(() => {
+              statusDisplay.innerHTML = `
+                            <div class="text-blue-600">
+                                <div class="w-12 h-12 mx-auto mb-3 bg-blue-100 rounded-full flex items-center justify-center">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                    </svg>
+                                </div>
+                                <p class="text-lg font-semibold">Camera Active</p>
+                                <p class="text-sm text-gray-500">AI facial recognition ready</p>
+                                <div class="mt-2 text-xs text-green-600 font-medium">✓ High-definition capture enabled</div>
+                            </div>
+                        `;
+            }, 5000);
+          }, 3000);
+        }
+
+        setupTabSwitching() {
+          document.querySelectorAll(".tab-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const targetTab = btn.dataset.tab;
+
+              // Update button states
+              document.querySelectorAll(".tab-btn").forEach((b) => {
+                b.classList.remove(
+                  "active",
+                  "bg-gradient-to-r",
+                  "from-blue-600",
+                  "to-purple-600",
+                  "text-white",
+                  "shadow-lg"
+                );
+                b.classList.add(
+                  "bg-gray-100",
+                  "hover:bg-gray-200",
+                  "text-gray-700"
+                );
+              });
+
+              btn.classList.remove(
+                "bg-gray-100",
+                "hover:bg-gray-200",
+                "text-gray-700"
+              );
+              btn.classList.add(
+                "active",
+                "bg-gradient-to-r",
+                "from-blue-600",
+                "to-purple-600",
+                "text-white",
+                "shadow-lg"
+              );
+
+              // Update tab content
+              document.querySelectorAll(".tab-content").forEach((content) => {
+                content.classList.add("hidden");
+                content.classList.remove("active");
+              });
+
+              const targetContent = document.getElementById(targetTab + "-tab");
+              if (targetContent) {
+                targetContent.classList.remove("hidden");
+                targetContent.classList.add("active");
+              }
+            });
+          });
+        }
+
+        // Utility functions
+        getTimeAgo(timestamp) {
+          const now = new Date();
+          const time = new Date(timestamp);
+          const diffInMinutes = Math.floor((now - time) / (1000 * 60));
+
+          if (diffInMinutes < 1) return "Just now";
+          if (diffInMinutes < 60) return `${diffInMinutes} min ago`;
+          if (diffInMinutes < 1440)
+            return `${Math.floor(diffInMinutes / 60)} hour${
+              Math.floor(diffInMinutes / 60) > 1 ? "s" : ""
+            } ago`;
+          return `${Math.floor(diffInMinutes / 1440)} day${
+            Math.floor(diffInMinutes / 1440) > 1 ? "s" : ""
+          } ago`;
+        }
+
+        getEmployeePosition(employeeId) {
+          const employee = this.employees.find((emp) => emp.id === employeeId);
+          return employee ? employee.position : "Unknown Position";
+        }
+
+        calculateAttendanceRate(records, totalEmployees = null) {
+          if (!totalEmployees) totalEmployees = this.employees.length;
+          if (totalEmployees === 0) return 0;
+
+          const uniqueCheckIns = new Set(
+            records
+              .filter((r) => r.action === "Check In")
+              .map((r) => r.employeeId)
+          );
+          return Math.round((uniqueCheckIns.size / totalEmployees) * 100);
+        }
+
+        isOnTime(timestamp) {
+          const time = new Date(timestamp);
+          const hour = time.getHours();
+          return hour <= 9; // Consider on-time if before 9 AM
+        }
+
+        showNotification(message, type = "info") {
+          const notification = document.createElement("div");
+          notification.className = `fixed top-4 right-4 z-50 p-4 rounded-xl shadow-2xl transform translate-x-full transition-transform duration-300 ${
+            type === "success"
+              ? "bg-green-500 text-white"
+              : type === "warning"
+              ? "bg-yellow-500 text-white"
+              : type === "error"
+              ? "bg-red-500 text-white"
+              : "bg-blue-500 text-white"
+          }`;
+          notification.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span class="font-medium">${message}</span>
+                    </div>
+                `;
+
+          document.body.appendChild(notification);
+
+          setTimeout(() => {
+            notification.classList.remove("translate-x-full");
+          }, 100);
+
+          setTimeout(() => {
+            notification.classList.add("translate-x-full");
+            setTimeout(() => notification.remove(), 300);
+          }, 3000);
+        }
+      }
+
+      // Global functions for UI interactions
+      function openAddEmployeeModal() {
+        const modal = document.getElementById("addEmployeeModal");
+        const content = document.getElementById("addEmployeeModalContent");
+        modal.classList.remove("hidden");
+        setTimeout(() => {
+          content.classList.remove("scale-95", "opacity-0");
+          content.classList.add("scale-100", "opacity-100");
+        }, 10);
+      }
+
+      function closeAddEmployeeModal() {
+        const modal = document.getElementById("addEmployeeModal");
+        const content = document.getElementById("addEmployeeModalContent");
+        content.classList.remove("scale-100", "opacity-100");
+        content.classList.add("scale-95", "opacity-0");
+        setTimeout(() => {
+          modal.classList.add("hidden");
+        }, 300);
+      }
+
+      function addEmployee(event) {
+        event.preventDefault();
+        const name = document.getElementById("employeeName").value;
+        const position = document.getElementById("employeePosition").value;
+        const department = document.getElementById("employeeDepartment").value;
+        const id = document.getElementById("employeeId").value;
+
+        if (attendanceSystem.employees.find((emp) => emp.id === id)) {
+          attendanceSystem.showNotification(
+            "Employee ID already exists!",
+            "error"
+          );
+          return;
+        }
+
+        attendanceSystem.addEmployee(name, position, department, id);
+        closeAddEmployeeModal();
+        document.getElementById("addEmployeeForm").reset();
+      }
+
+      function editEmployee(employeeId) {
+        attendanceSystem.showNotification(
+          "Edit functionality coming soon!",
+          "info"
+        );
+      }
+
+      function viewEmployee(employeeId) {
+        const employee = attendanceSystem.employees.find(
+          (emp) => emp.id === employeeId
+        );
+        if (employee) {
+          attendanceSystem.showNotification(
+            `Viewing ${employee.name}'s profile`,
+            "info"
+          );
+        }
+      }
+
+      function deleteEmployee(employeeId) {
+        if (confirm("Are you sure you want to delete this employee?")) {
+          attendanceSystem.employees = attendanceSystem.employees.filter(
+            (emp) => emp.id !== employeeId
+          );
+          attendanceSystem.saveData();
+          attendanceSystem.updateEmployeeList();
+          attendanceSystem.updateDashboard();
+          attendanceSystem.showNotification(
+            "Employee deleted successfully!",
+            "success"
+          );
+        }
+      }
+
+      function filterEmployees() {
+        attendanceSystem.updateEmployeeList();
+      }
+
+      function openSettings() {
+        const modal = document.getElementById("settingsModal");
+        const content = document.getElementById("settingsModalContent");
+        modal.classList.remove("hidden");
+        setTimeout(() => {
+          content.classList.remove("scale-95", "opacity-0");
+          content.classList.add("scale-100", "opacity-100");
+        }, 10);
+      }
+
+      function closeSettings() {
+        const modal = document.getElementById("settingsModal");
+        const content = document.getElementById("settingsModalContent");
+        content.classList.remove("scale-100", "opacity-100");
+        content.classList.add("scale-95", "opacity-0");
+        setTimeout(() => {
+          modal.classList.add("hidden");
+        }, 300);
+      }
+
+      function exportData() {
+        const data = {
+          employees: attendanceSystem.employees,
+          attendanceRecords: attendanceSystem.attendanceRecords,
+          securityLogs: attendanceSystem.securityLogs,
+          exportDate: new Date().toISOString(),
+        };
+
+        const blob = new Blob([JSON.stringify(data, null, 2)], {
+          type: "application/json",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `attendance-data-${
+          new Date().toISOString().split("T")[0]
+        }.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        attendanceSystem.showNotification(
+          "Data exported successfully!",
+          "success"
+        );
+      }
+
+      function exportAllData() {
+        exportData();
+      }
+
+      function importData() {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = ".json";
+        input.onchange = (event) => {
+          const file = event.target.files[0];
+          if (file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+              try {
+                const data = JSON.parse(e.target.result);
+                if (data.employees && data.attendanceRecords) {
+                  attendanceSystem.employees = data.employees;
+                  attendanceSystem.attendanceRecords = data.attendanceRecords;
+                  attendanceSystem.securityLogs = data.securityLogs || [];
+                  attendanceSystem.saveData();
+                  attendanceSystem.updateDashboard();
+                  attendanceSystem.updateEmployeeList();
+                  attendanceSystem.updateAnalytics();
+                  attendanceSystem.showNotification(
+                    "Data imported successfully!",
+                    "success"
+                  );
+                } else {
+                  attendanceSystem.showNotification(
+                    "Invalid data format!",
+                    "error"
+                  );
+                }
+              } catch (error) {
+                attendanceSystem.showNotification(
+                  "Error importing data!",
+                  "error"
+                );
+              }
+            };
+            reader.readAsText(file);
+          }
+        };
+        input.click();
+      }
+
+      function clearAllData() {
+        if (
+          confirm(
+            "Are you sure you want to clear all data? This action cannot be undone."
+          )
+        ) {
+          localStorage.clear();
+          location.reload();
+        }
+      }
+
+      function generateReport() {
+        const reportData = {
+          summary: {
+            totalEmployees: attendanceSystem.employees.length,
+            totalRecords: attendanceSystem.attendanceRecords.length,
+            attendanceRate: attendanceSystem.calculateAttendanceRate(
+              attendanceSystem.attendanceRecords
+            ),
+          },
+          employees: attendanceSystem.employees,
+          recentActivity: attendanceSystem.attendanceRecords.slice(-50),
+          generatedAt: new Date().toISOString(),
+        };
+
+        const reportHtml = `
+                <html>
+                <head><title>Attendance Report</title></head>
+                <body>
+                    <h1>Attendance System Report</h1>
+                    <h2>Summary</h2>
+                    <p>Total Employees: ${reportData.summary.totalEmployees}</p>
+                    <p>Total Records: ${reportData.summary.totalRecords}</p>
+                    <p>Attendance Rate: ${
+                      reportData.summary.attendanceRate
+                    }%</p>
+                    <p>Generated: ${new Date(
+                      reportData.generatedAt
+                    ).toLocaleString()}</p>
+                </body>
+                </html>
+            `;
+
+        const blob = new Blob([reportHtml], { type: "text/html" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `attendance-report-${
+          new Date().toISOString().split("T")[0]
+        }.html`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        attendanceSystem.showNotification(
+          "Report generated successfully!",
+          "success"
+        );
+      }
+
+      function refreshAnalytics() {
+        attendanceSystem.updateAnalytics();
+        attendanceSystem.showNotification("Analytics refreshed!", "success");
+      }
+
+      function exportChart() {
+        attendanceSystem.showNotification(
+          "Chart export functionality coming soon!",
+          "info"
+        );
+      }
+
+      function toggleSetting(element, settingName) {
+        const isActive = element.classList.contains("bg-green-500");
+        if (isActive) {
+          element.classList.remove("bg-green-500");
+          element.classList.add("bg-gray-300");
+          element.firstElementChild.classList.remove("right-0.5");
+          element.firstElementChild.classList.add("left-0.5");
+        } else {
+          element.classList.remove("bg-gray-300");
+          element.classList.add("bg-green-500");
+          element.firstElementChild.classList.remove("left-0.5");
+          element.firstElementChild.classList.add("right-0.5");
+        }
+
+        attendanceSystem.settings[settingName] = !isActive;
+        attendanceSystem.saveData();
+        attendanceSystem.showNotification(
+          `${settingName} ${!isActive ? "enabled" : "disabled"}!`,
+          "info"
+        );
+      }
+
+      function clearSecurityLogs() {
+        if (confirm("Are you sure you want to clear all security logs?")) {
+          attendanceSystem.securityLogs = [];
+          attendanceSystem.saveData();
+          attendanceSystem.updateSecurityLogs();
+          attendanceSystem.showNotification(
+            "Security logs cleared!",
+            "success"
+          );
+        }
+      }
+
+      // Initialize the system
+      const attendanceSystem = new AttendanceSystem();
+    </script>
+    <script>
+      (function () {
+        function c() {
+          var b = a.contentDocument || a.contentWindow.document;
+          if (b) {
+            var d = b.createElement("script");
+            d.innerHTML =
+              "window.__CF$cv$params={r:'9722f8d820523c37',t:'MTc1NTcwNDI0Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";
+            b.getElementsByTagName("head")[0].appendChild(d);
+          }
+        }
+        if (document.body) {
+          var a = document.createElement("iframe");
+          a.height = 1;
+          a.width = 1;
+          a.style.position = "absolute";
+          a.style.top = 0;
+          a.style.left = 0;
+          a.style.border = "none";
+          a.style.visibility = "hidden";
+          document.body.appendChild(a);
+          if ("loading" !== document.readyState) c();
+          else if (window.addEventListener)
+            document.addEventListener("DOMContentLoaded", c);
+          else {
+            var e = document.onreadystatechange || function () {};
+            document.onreadystatechange = function (b) {
+              e(b);
+              "loading" !== document.readyState &&
+                ((document.onreadystatechange = e), c());
+            };
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>
